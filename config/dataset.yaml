@@ -1,0 +1,90 @@
+# =============================================================================
+# SIH26174 — Synthetic dataset generation configuration
+# =============================================================================
+# Consumed by scripts/generate_dataset.py (Phase 1).
+# Deterministic: full dataset is reproducible from (seed, generator_version,
+# this file). See docs/annotation_format.md and docs/experiment.md.
+#
+# Sizing guidance:
+#   smoke   : ~2 min on a 2-core laptop CPU  -> CI / quick validation
+#   standard: ~20-40 min on a modern CPU, 1-4 workers -> first real training
+#   full    : scale sequences up for final model training
+# =============================================================================
+
+seed: 20260831
+resolution: [640, 480]          # width, height (fixed-payload camera format)
+fps: 30
+video_codec: "mp4v"             # H.264 when ffmpeg available (user machine)
+
+# --- Subjects -------------------------------------------------------------
+# A "subject" is a synthetic body/appearance identity. Subjects are split
+# across train/val/test so no subject leaks between splits.
+subjects:
+  count: 12                     # e.g. S01..S12
+  height_scale: [0.85, 1.10]    # body-size range sampled per subject
+  skin_tones: [[40, 60, 90], [60, 90, 130], [95, 130, 170], [140, 170, 205], [175, 200, 230]]  # BGR
+  suit_colors: [[240, 200, 170], [90, 120, 190], [60, 160, 110], [200, 90, 80], [150, 90, 200]]  # BGR
+
+# --- Scenario plan ---------------------------------------------------------
+# How many full sequences to generate per (scenario, speed, subject-rotation).
+# Total = scenarios(6) x speeds(3) x subjects(12) x per_combo
+per_combo: 1
+# Optional additional pure-standby / pure-irrelevant short clips (background
+# class coverage for the HAR classifier):
+standby_clips: 36               # distributed across subjects/speeds
+irrelevant_clips: 48
+
+# --- Camera / realism ------------------------------------------------------
+camera:
+  brightness_jitter: [0.85, 1.15]   # multiplicative
+  contrast_jitter: [0.9, 1.1]
+  gamma_jitter: [0.9, 1.1]
+  noise_sigma: 4.0                   # Gaussian pixel noise
+  # Fixed-payload camera: small global scale (distance) and tilt (angle)
+  scale_range: [0.95, 1.05]
+  rotate_deg: [-3.0, 3.0]
+  roll_jitter: false
+  vignette: 0.08
+  fps_jitter: false                  # keep constant 30 fps for Phase 1
+
+# --- Motion realism --------------------------------------------------------
+motion:
+  tremor_px: 1.5                     # per-frame hand/joint noise (px)
+  keyframe_smooth: "cosine"          # easing between keyframes
+  dwell_range: [0.3, 1.2]            # seconds of hold between steps
+  # Per-action base durations in seconds (at speed=1.0). The generator
+  # samples ±10% around these values.
+  base_durations_s:
+    standby: 4.0
+    pick_up_vial: 3.5
+    move_vial_to_chamber: 4.0
+    insert_vial: 3.0
+    move_yellow_box: 5.0
+    open_yellow_box: 2.5
+    place_vial_in_box: 6.0
+    close_yellow_box: 2.5
+    return_yellow_box: 5.0
+    irrelevant: 4.0
+
+# --- Splitting -------------------------------------------------------------
+splits:
+  train: 8                        # subjects assigned to train
+  val: 2                          # subjects assigned to val
+  test: 2                         # subjects assigned to test (held out)
+
+# --- Output ----------------------------------------------------------------
+output:
+  dataset_root: "data/dataset"
+  version: "v1"
+  save_frames: false              # false => write MP4 only (annotations.jsonl)
+  max_seq_frames: 1200            # safety cap (~40 s)
+
+# --- Smoke test override (used by tests / CI) ------------------------------
+smoke:
+  subjects: 3
+  per_combo: 1
+  scenarios: ["correct", "skipped_step", "out_of_order"]
+  speeds: [1.0]
+  standby_clips: 4
+  irrelevant_clips: 6
+  resolution: [480, 360]

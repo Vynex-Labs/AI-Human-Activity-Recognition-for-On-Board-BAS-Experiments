@@ -1,0 +1,59 @@
+# =============================================================================
+# SIH26174 — Global system configuration
+# =============================================================================
+# Everything machine-specific goes here or in environment variables.
+# Scripts must NOT hard-code absolute paths.
+# Environment variable override: SIH26174_<SECTION>_<KEY> (upper snake),
+# e.g. SIH26174_PATHS_DATA_ROOT=/data/sih26174
+
+paths:
+  # All relative to the repository root unless absolute.
+  data_root: "data"
+  dataset_dir: "data/dataset"
+  runs_root: "runs"
+  logs_dir: "logs"
+  models_dir: "models"          # exported ONNX/PT checkpoints (deployment)
+  recordings_dir: "data/recordings"   # local video storage (Phase 4)
+
+hardware:
+  # "auto" | "cuda" | "cpu"
+  device: "auto"
+  # Prefer TensorRT engine when available and compatible (Phase 5).
+  prefer_tensorrt: true
+  # Max workers for dataset generation / preprocessing.
+  num_workers: 4
+
+dataset:
+  version: "v1"
+  default_config: "config/dataset.yaml"
+
+precision:
+  # Deployment precision targets (see precision.md for measured results).
+  training: "fp32"
+  inference_primary: "fp16"
+  inference_fallback: "fp32"
+  int8: "evaluate"               # adopt only if accuracy holds + clear speedup
+
+logging:
+  level: "INFO"
+  json_experiment_log: true      # Phase 4 structured log
+  log_dir: "logs"
+
+# Voice / streaming defaults (Phase 4) — kept here so experiment.yaml stays
+# purely about the procedure.
+app:
+  voice:
+    engine: "piper"              # offline TTS; "espeak" fallback; "none"
+    voice_model: "en_US-lessac-medium"
+    enabled: true
+  streaming:
+    enabled: true
+    protocol: "rtsp"
+    target_ip: "127.0.0.1"       # REQUIRED in deployment: specified IP
+    port: 8554
+    codec: "h264"
+    bitrate_kbps: 2048
+    fps: 30
+  gui:
+    host: "0.0.0.0"
+    port: 8060

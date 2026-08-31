@@ -1,0 +1,193 @@
+# =============================================================================
+# SIH26174 — Experiment definition (config-driven; NOT hard-coded in source)
+# =============================================================================
+# This file is the single source of truth for the predefined scientific
+# experiment that the on-board BAS assistant validates.
+#
+# The agent/system must read all experiment semantics from HERE.
+# See docs/experiment.md for the full narrative specification.
+# =============================================================================
+
+experiment:
+  id: "SIH26174-BAS01"
+  name: "BAS Sample Vial Loading & Stowage Sequence"
+  description: >
+    On-board BAS (bioscience / analytical science) rack procedure in which a
+    crew member loads a sample vial into the experiment chamber, then moves
+    the yellow sample-stowage box to the work area, loads a spare vial into
+    it, closes it, and returns it to its stowage position.
+  fps: 30
+  language: "en"
+
+# ---------------------------------------------------------------------------
+# Object classes observed by the fixed-payload camera.
+# `class` = detection class name; `id` = identity of the physical instance
+# in this scene (detection model sees classes; scene model tracks ids).
+# ---------------------------------------------------------------------------
+objects:
+  - id: "person"
+    class: "person"
+    description: "Crew member performing the experiment."
+  - id: "sample_vial_a"
+    class: "sample_vial"
+    description: "Primary sample vial loaded into the chamber (Step 3)."
+  - id: "sample_vial_b"
+    class: "sample_vial"
+    description: "Spare sample vial stored in the yellow box (Step 6)."
+  - id: "yellow_box"
+    class: "yellow_box"
+    description: "Yellow sample stowage box with hinged lid."
+  - id: "chamber"
+    class: "chamber"
+    description: "Fixed experiment chamber on the rack (accepts one vial)."
+  - id: "bench_rack"
+    class: "bench_rack"
+    description: "Fixed payload rack / workbench surface."
+
+# ---------------------------------------------------------------------------
+# HAR action classes (what the activity recognizer must distinguish).
+# `step: null` = action exists in the vocabulary but is not part of the
+# canonical procedure (must be recognized as off-procedure / irrelevant).
+# ---------------------------------------------------------------------------
+actions:
+  - name: "standby"
+    step: null
+    description: "Crew member idle at the rack; no experiment-relevant motion."
+  - name: "pick_up_vial"
+    step: 1
+    description: "Reach to the rack and grasp sample vial A."
+  - name: "move_vial_to_chamber"
+    step: 2
+    description: "Carry sample vial A toward the experiment chamber."
+  - name: "insert_vial"
+    step: 3
+    description: "Insert sample vial A into the chamber; chamber locks."
+  - name: "move_yellow_box"
+    step: 4
+    description: "Move the yellow box from stowage position to the work area."
+  - name: "open_yellow_box"
+    step: 5
+    description: "Open the yellow box lid."
+  - name: "place_vial_in_box"
+    step: 6
+    description: "Grasp spare vial B from the rack and place it in the open box."
+  - name: "close_yellow_box"
+    step: 7
+    description: "Close the yellow box lid."
+  - name: "return_yellow_box"
+    step: 8
+    description: "Return the yellow box to its stowage position."
+  - name: "irrelevant"
+    step: null
+    description: "Off-procedure movement (wiping, gesturing, walking around)."
+
+# Inference-only label (never appears in training data):
+unknown_label: "unknown"
+
+# ---------------------------------------------------------------------------
+# Canonical procedure (FSM backbone). Linear chain with explicit recovery.
+# Each step: the action that must be recognized, allowed duration window,
+# minimum recognition confidence to accept, and the spoken confirmation.
+# ---------------------------------------------------------------------------
+steps:
+  - step: 1
+    action: "pick_up_vial"
+    title: "Pick up sample vial"
+    voice_complete: "Step 1 complete. Next expected step: move the vial to the chamber."
+    voice_next_hint: "Next expected step: move the vial to the chamber."
+    min_duration_s: 1.0
+    max_duration_s: 20.0
+  - step: 2
+    action: "move_vial_to_chamber"
+    title: "Move vial to chamber"
+    voice_complete: "Step 2 complete. Next expected step: insert the vial into the chamber."
+    voice_next_hint: "Next expected step: insert the vial into the chamber."
+    min_duration_s: 1.0
+    max_duration_s: 25.0
+  - step: 3
+    action: "insert_vial"
+    title: "Insert vial into chamber"
+    voice_complete: "Step 3 complete. Chamber loaded. Next expected step: move the yellow box."
+    voice_next_hint: "Next expected step: move the yellow box."
+    min_duration_s: 1.5
+    max_duration_s: 25.0
+  - step: 4
+    action: "move_yellow_box"
+    title: "Move yellow box"
+    voice_complete: "Step 4 complete. Next expected step: open the yellow box."
+    voice_next_hint: "Next expected step: open the yellow box."
+    min_duration_s: 1.5
+    max_duration_s: 30.0
+  - step: 5
+    action: "open_yellow_box"
+    title: "Open yellow box"
+    voice_complete: "Step 5 complete. Next expected step: place the spare vial in the box."
+    voice_next_hint: "Next expected step: place the spare vial in the box."
+    min_duration_s: 1.0
+    max_duration_s: 20.0
+  - step: 6
+    action: "place_vial_in_box"
+    title: "Place vial in box"
+    voice_complete: "Step 6 complete. Next expected step: close the yellow box."
+    voice_next_hint: "Next expected step: close the yellow box."
+    min_duration_s: 2.0
+    max_duration_s: 35.0
+  - step: 7
+    action: "close_yellow_box"
+    title: "Close yellow box"
+    voice_complete: "Step 7 complete. Next expected step: return the yellow box to stowage."
+    voice_next_hint: "Next expected step: return the yellow box to stowage."
+    min_duration_s: 1.0
+    max_duration_s: 20.0
+  - step: 8
+    action: "return_yellow_box"
+    title: "Return yellow box"
+    voice_complete: "All steps complete. Experiment finished successfully."
+    voice_next_hint: null
+    min_duration_s: 1.5
+    max_duration_s: 30.0
+
+# ---------------------------------------------------------------------------
+# FSM behavior / thresholds (consumed by Phase 4; documented here so dataset
+# and HAR phases can align on semantics).
+# ---------------------------------------------------------------------------
+fsm:
+  start_state: "IDLE"
+  end_state: "DONE"
+  # Recognition must be at least this confident to advance the FSM.
+  min_action_confidence: 0.75
+  # Action segment must last at least this fraction of its min_duration
+  # to count as complete (shorter => incomplete / low-confidence handling).
+  min_completion_fraction: 0.6
+  # Pause FSM evaluation while person is not visible / tracking lost:
+  tracking_loss_pause_s: 5.0
+  # Warn (voice) if a step has not started within max_duration_s of the
+  # previous step completing.
+  step_timeout_s: 120.0
+  # On out-of-order detection: pause and announce, do NOT auto-advance.
+  on_out_of_order: "warn_and_pause"
+  on_skipped: "warn_and_continue"   # detected when a later step occurs
+  on_repeated: "allow"               # repeats are tolerated, logged
+  on_unknown: "log_only"
+  # Recovery: after tracking loss / camera interruption, re-anchor FSM to
+  # the last confirmed step and require re-confirmation of the current step.
+  recovery: "reanchor_last_confirmed"
+
+# ---------------------------------------------------------------------------
+# Scenario catalog used for dataset generation AND system testing (Phase 4).
+# ---------------------------------------------------------------------------
+scenarios:
+  - name: "correct"
+    description: "All 8 steps, in order, complete."
+  - name: "skipped_step"
+    description: "One step omitted (e.g., box already open: Step 5 skipped)."
+  - name: "out_of_order"
+    description: "Two steps executed in the wrong order."
+  - name: "repeated_step"
+    description: "One step executed twice."
+  - name: "incomplete_step"
+    description: "Final action starts but is abandoned before completion."
+  - name: "irrelevant_movement"
+    description: "Off-procedure movements interleaved between correct steps."
+
+speeds: [0.7, 1.0, 1.3]   # slow / normal / fast variants of every scenario

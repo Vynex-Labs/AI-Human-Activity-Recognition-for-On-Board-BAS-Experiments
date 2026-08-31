@@ -1,0 +1,27 @@
+# SIH26174 — runtime requirements
+# NOTE: Phase 1 (dataset + experiment definition) only needs the "core" group.
+# The "perception" / "har" / "app" groups are installed by train_*.sh / train_*.bat
+# as their phases are implemented. Versions pinned after first successful run.
+
+# --- core (dataset tooling, validation, config) ---
+numpy>=1.26,<3
+opencv-python>=4.8
+PyYAML>=6.0
+scikit-learn>=1.3
+tqdm>=4.66
+
+# --- perception (Phase 2; installed on user GPU machine) ---
+# torch>=2.3
+# torchvision>=0.18
+# ultralytics>=8.4          # YOLO26 candidate (yolo26n.pt); fallback yolov8n.pt
+# onnxruntime>=1.17         # or onnxruntime-gpu for CUDA
+# mediapipe>=0.10           # hand landmarks
+
+# --- HAR (Phase 3) ---
+# torch (shared with perception)
+
+# --- application (Phase 4/5: voice, streaming, GUI) ---
+# sounddevice>=0.4.6        # offline TTS playback
+# piper-tts>=1.2            # offline neural TTS (or espeak-ng via subprocess)
+# flask>=3.0                # monitoring GUI
+# pyav>=12.0                # H.264 encode + RTSP stream (or ffmpeg binary)

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Datasets, runs, logs (never commit generated data or checkpoints)
+data/
+runs/
+logs/
+*.mp4
+*.onnx
+*.engine
+*.pt
+*.pth
+!weights/
+
+# Local env / machine-specific
+.env
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db

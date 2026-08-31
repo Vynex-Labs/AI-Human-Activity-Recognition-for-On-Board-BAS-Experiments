@@ -1,0 +1,8 @@
+# SIH26174 — training-time dependencies
+#
+# Base training deps. Phase-specific HEAVY dependencies (torch, ultralytics,
+# mmpose, onnxruntime-gpu, …) are installed BY THE STAGE RUNNERS themselves
+# (scripts/train_*.py) so that each phase is self-contained and the base
+# install stays fast. See phase2.md / phase3.md / phase5.md for exact pins.
+
+-r requirements.txt
